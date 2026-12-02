@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #ffffff;
+  --bg-surface: rgba(255, 255, 255, 0.72);
+  --bg-subtle: rgba(241, 245, 249, 0.72);
+  --bg-enrolled: rgba(239, 246, 255, 0.82);
+  --bg-conflict: rgba(254, 226, 226, 0.78);
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+
+  --accent-primary: #1e3a8a;
+  --accent-hover: #172554;
+  --accent-soft: rgba(30, 58, 138, 0.1);
+  --accent-text: #1e3a8a;
+
+  --lab-bg: rgba(237, 233, 254, 0.82);
+  --lab-text: #5b21b6;
+
+  --warn-bg: rgba(254, 243, 199, 0.82);
+  --warn-text: #92400e;
+
+  --danger-bg: rgba(254, 226, 226, 0.84);
+  --danger-text: #991b1b;
+  --danger-solid: #dc2626;
+
+  --info-bg: rgba(224, 242, 254, 0.82);
+  --info-text: #0369a1;
+  --info-solid: #0284c7;
+
+  --border-enrolled: #1e3a8a;
+
+  --glass-shadow: 0 8px 28px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow-enrolled: 0 10px 30px rgba(30, 58, 138, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-shadow-conflict: 0 10px 30px rgba(220, 38, 38, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+::selection {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: rgba(15, 23, 42, 0.2) transparent;
+  scrollbar-width: thin;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(at 12% 8%, rgba(30, 58, 138, 0.07) 0px, transparent 48%),
+    radial-gradient(at 88% 14%, rgba(59, 130, 246, 0.06) 0px, transparent 45%),
+    radial-gradient(at 78% 88%, rgba(99, 102, 241, 0.05) 0px, transparent 50%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

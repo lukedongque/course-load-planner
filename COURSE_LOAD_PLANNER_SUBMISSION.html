@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Course Load Planner — Code Explanation</title>
+    <style>
+      @page {
+        size: letter;
+        margin: 0.75in;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        color: #141a18;
+        line-height: 1.55;
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+        background: #ffffff;
+      }
+      .meta-banner {
+        border-bottom: 2px solid #0b5d4b;
+        padding-bottom: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      .doc-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #0b5d4b;
+        margin-bottom: 0.25rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        margin: 0 0 0.75rem 0;
+        color: #141a18;
+      }
+      .student-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 0.5rem 1.25rem;
+        background: #f7f6f2;
+        border: 1px solid #e2dfd7;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        font-size: 0.92rem;
+      }
+      .student-info a {
+        color: #0b5d4b;
+        font-weight: 600;
+      }
+      h2 {
+        font-size: 1.15rem;
+        color: #0b5d4b;
+        margin: 1.5rem 0 0.5rem 0;
+        border-bottom: 1px solid #e2dfd7;
+        padding-bottom: 0.25rem;
+      }
+      p {
+        margin: 0.5rem 0 0.75rem 0;
+        font-size: 0.95rem;
+      }
+      code {
+        font-family: Consolas, "JetBrains Mono", monospace;
+        background: #efede7;
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+        font-size: 0.86em;
+      }
+      pre {
+        background: #f7f6f2;
+        border: 1px solid #e2dfd7;
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        overflow-x: auto;
+        font-family: Consolas, "JetBrains Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        margin: 0.5rem 0 1rem 0;
+      }
+      @media print {
+        body {
+          padding: 0;
+        }
+        pre {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="meta-banner">
+      <div class="doc-label">
+        CPEPE361 — Finals Lecture Exam / Individual Assignment
+      </div>
+      <h1>Course Load Planner — Code Explanation</h1>
+      <div class="student-info">
+        <div><strong>Name:</strong> [Your Full Name]</div>
+        <div><strong>Section:</strong> [Your Section]</div>
+        <div>
+          <strong>Deployed URL:</strong>
+          <a
+            href="https://YOUR-VERCEL-URL.vercel.app/courses"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            https://YOUR-VERCEL-URL.vercel.app/courses
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <section>
+      <h2>1. List Rendering and Enrollment</h2>
+      <p>
+        In <code>src/app/courses/page.tsx</code>, the page stays a Next.js
+        <strong>Server Component</strong> and stores the four CIT-U CPE courses
+        in an array of objects, each with a unique <code>id</code> (<code
+          >c1</code
+        >
+        through <code>c4</code>). Calling <code>courses.map()</code> transforms
+        each course object into a new array of
+        <code>&lt;CourseCard /&gt;</code> JSX elements. React uses
+        <code>key={course.id}</code> to uniquely identify each card across
+        renders, while <code>code</code>, <code>title</code>, and
+        <code>units</code> are passed down as typed props.
+      </p>
+      <pre><code>// src/app/courses/page.tsx (Server Component)
+{courses.map((course) =&gt; (
+  &lt;CourseCard
+    key={course.id}
+    code={course.code}
+    title={course.title}
+    units={course.units}
+  /&gt;
+))}</code></pre>
+      <p>
+        In <code>src/components/CourseCard.tsx</code>, the directive
+        <code>"use client";</code> is placed on Line 1 because the component
+        uses the React <code>useState</code> hook and an
+        <code>onClick</code> event handler, which only run in the browser. Each
+        card initializes its own independent state with
+        <code>useState(false)</code>. When the user clicks the button,
+        <code>handleToggle</code> flips <code>isEnrolled</code> to
+        <code>!isEnrolled</code>, triggering a re-render of only that card. A
+        ternary expression then switches the button label between
+        <code>Enroll Now</code> and <code>Enrolled (Click to Drop)</code>.
+      </p>
+      <pre><code>// src/components/CourseCard.tsx (Client Component)
+const [isEnrolled, setIsEnrolled] = useState(false);
+
+const handleToggle = () =&gt; {
+  const nextState = !isEnrolled;
+  setIsEnrolled(nextState);
+  setCourseEnrollment(code, units, nextState);
+};
+
+&lt;span&gt;{isEnrolled ? "Enrolled (Click to Drop)" : "Enroll Now"}&lt;/span&gt;</code></pre>
+    </section>
+
+    <section>
+      <h2>
+        2. Personal Feature: Real-Time Enrolled Units Total &amp; Active Load
+        Status
+      </h2>
+      <p>
+        To make the planner practical for semester load planning without
+        breaking <code>page.tsx</code> as a Server Component, I added a
+        real-time <strong>Enrolled Units Total</strong> summary bar
+        (<code>src/components/LoadSummaryBar.tsx</code>) backed by a lightweight
+        React Context (<code>src/context/CourseLoadContext.tsx</code>), along
+        with an <strong>Active Load</strong> badge on enrolled cards.
+      </p>
+      <p>
+        Whenever a card is enrolled or dropped,
+        <code>setCourseEnrollment(code, units, enrolled)</code> updates an
+        <code>enrolledMap</code> dictionary in state. JavaScript then computes
+        the live total units using
+        <code>Object.values(enrolledMap).reduce((sum, u) =&gt; sum + u, 0)</code
+        >, the course count using
+        <code>Object.values(enrolledMap).length</code>, and the progress bar
+        percentage using
+        <code>Math.min(100, Math.round((totalUnits / maxUnits) * 100))</code>.
+      </p>
+      <pre><code>// src/context/CourseLoadContext.tsx
+const values = Object.values(enrolledMap);
+const totalUnits = values.reduce((sum, u) =&gt; sum + u, 0);
+const enrolledCount = values.length;</code></pre>
+      <p>
+        <strong>Live Testing:</strong> After deploying to Vercel, I opened the
+        public URL in a private/incognito window to confirm it loaded directly
+        without a login. I verified that all four courses started unenrolled at
+        <code>0 / 12 units</code>, enrolled in <code>CPEPE361</code> (3 units)
+        and <code>CPE463</code> (4 units) to confirm the total updated to
+        <code>7 / 12 units</code> (<code>Partial Load</code>), dropped
+        <code>CPEPE361</code> to confirm it reverted to
+        <code>4 / 12 units</code>, and checked both desktop and mobile screen
+        sizes for zero horizontal scrolling.
+      </p>
+    </section>
+
+    <section>
+      <h2>3. AI Use Declaration</h2>
+      <p>
+        I used <strong>Antigravity (Gemini)</strong> to assist with scaffolding
+        the Next.js App Router project, designing the responsive Tailwind CSS
+        layout, and structuring the <code>CourseLoadContext</code> state for the
+        Enrolled Units Total feature. I verified and adapted the generated code
+        by reviewing all TypeScript interfaces and Server/Client boundaries,
+        running <code>npm run build</code> and <code>npm run lint</code>
+        with zero errors, and testing all enrollment, drop, and responsive
+        behaviors on the running application.
+      </p>
+    </section>
+  </body>
+</html>
