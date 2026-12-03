@@ -17,13 +17,20 @@ export type BurnoutLevel =
   | "Heavy"
   | "Burnout Risk";
 
+export const BURNOUT_THRESHOLDS = {
+  balanced: 25,
+  heavy: 45,
+  risk: 55,
+  maxScale: 65,
+} as const;
+
 export interface BurnoutMetrics {
   classHoursPerWeek: number;
   studyHoursPerWeek: number;
   totalWeeklyHours: number;
   burnoutLevel: BurnoutLevel;
   burnoutPct: number;
-  busiestDay: { day: DayOfWeek; hours: number } | null;
+  busiestDay: { days: DayOfWeek[]; hours: number } | null;
 }
 
 export function formatHour(hour: number): string {
@@ -140,25 +147,28 @@ export function calculateBurnoutMetrics(enrolledCourses: Course[]): BurnoutMetri
   }
 
   const totalWeeklyHours = classHoursPerWeek + studyHoursPerWeek;
-  const maxWeeklyThreshold = 45;
   const burnoutPct = Math.min(
     100,
-    Math.round((totalWeeklyHours / maxWeeklyThreshold) * 100)
+    Math.round((totalWeeklyHours / BURNOUT_THRESHOLDS.maxScale) * 100)
   );
 
   let burnoutLevel: BurnoutLevel = "Light";
-  if (totalWeeklyHours >= 38) {
+  if (totalWeeklyHours >= BURNOUT_THRESHOLDS.risk) {
     burnoutLevel = "Burnout Risk";
-  } else if (totalWeeklyHours >= 28) {
+  } else if (totalWeeklyHours >= BURNOUT_THRESHOLDS.heavy) {
     burnoutLevel = "Heavy";
-  } else if (totalWeeklyHours >= 15) {
+  } else if (totalWeeklyHours >= BURNOUT_THRESHOLDS.balanced) {
     burnoutLevel = "Balanced";
   }
 
-  let busiestDay: { day: DayOfWeek; hours: number } | null = null;
+  let busiestDay: { days: DayOfWeek[]; hours: number } | null = null;
   for (const day of WEEK_DAYS) {
-    if (dayHours[day] > 0 && (!busiestDay || dayHours[day] > busiestDay.hours)) {
-      busiestDay = { day, hours: dayHours[day] };
+    const hours = dayHours[day];
+    if (hours <= 0) continue;
+    if (!busiestDay || hours > busiestDay.hours) {
+      busiestDay = { days: [day], hours };
+    } else if (hours === busiestDay.hours) {
+      busiestDay.days.push(day);
     }
   }
 
@@ -170,4 +180,69 @@ export function calculateBurnoutMetrics(enrolledCourses: Course[]): BurnoutMetri
     burnoutPct,
     busiestDay,
   };
+}
+
+function getCourseWeeklyHours(course: Course): number {
+  const classHours = course.slots.reduce(
+    (sum, slot) => sum + (slot.endHour - slot.startHour) * slot.days.length,
+    0
+  );
+  return classHours + course.studyHoursPerWeek;
+}
+
+/**
+ * Finds a conflict-free schedule within [minUnits, maxUnits] that achieves
+ * a Balanced workload with minimal total weekly hours.
+ */
+export function findBalancedSchedule(
+  courses: Course[],
+  minUnits = 12,
+  maxUnits = 15
+): Record<string, number> {
+  let bestCombo: Course[] | null = null;
+  let bestHours = Infinity;
+  let bestIsBalanced = false;
+
+  const current: Course[] = [];
+
+  function search(index: number, units: number, hours: number) {
+    if (units > maxUnits) return;
+
+    if (units >= minUnits) {
+      const isBalanced =
+        hours >= BURNOUT_THRESHOLDS.balanced &&
+        hours < BURNOUT_THRESHOLDS.heavy;
+
+      const isBetter =
+        !bestCombo ||
+        (isBalanced && !bestIsBalanced) ||
+        (isBalanced === bestIsBalanced && hours < bestHours);
+
+      if (isBetter) {
+        bestCombo = [...current];
+        bestHours = hours;
+        bestIsBalanced = isBalanced;
+      }
+    }
+
+    for (let i = index; i < courses.length; i++) {
+      const candidate = courses[i];
+      if (units + candidate.units > maxUnits) continue;
+      if (getConflictsForCandidate(candidate, current).length > 0) continue;
+
+      current.push(candidate);
+      search(i + 1, units + candidate.units, hours + getCourseWeeklyHours(candidate));
+      current.pop();
+    }
+  }
+
+  search(0, 0, 0);
+
+  const result: Record<string, number> = {};
+  if (bestCombo) {
+    for (const course of bestCombo as Course[]) {
+      result[course.code] = course.units;
+    }
+  }
+  return result;
 }

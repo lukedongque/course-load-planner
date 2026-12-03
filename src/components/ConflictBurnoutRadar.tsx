@@ -3,7 +3,9 @@
 import { useCourseLoad } from "@/context/CourseLoadContext";
 import type { Course, DayOfWeek, ScheduleSlot } from "@/data/courses";
 import {
+  BURNOUT_THRESHOLDS,
   calculateBurnoutMetrics,
+  findBalancedSchedule,
   findCourseConflicts,
   formatHour,
   WEEK_DAYS,
@@ -68,7 +70,7 @@ function getBurnoutStyle(level: BurnoutLevel): {
       return {
         badge: "bg-[var(--danger-bg)] text-[var(--danger-text)]",
         bar: "bg-[var(--danger-solid)]",
-        hint: "High overload risk (38+ hrs/wk). Consider dropping one intense subject.",
+        hint: `High overload risk (${BURNOUT_THRESHOLDS.risk}+ hrs/wk). Consider dropping one intense subject.`,
       };
   }
 }
@@ -142,17 +144,13 @@ export default function ConflictBurnoutRadar({
   const conflicts = findCourseConflicts(enrolledCourses);
   const metrics = calculateBurnoutMetrics(enrolledCourses);
   const burnoutStyle = getBurnoutStyle(metrics.burnoutLevel);
-  const maxWeeklyScale = Math.max(45, metrics.totalWeeklyHours);
+  const maxWeeklyScale = Math.max(
+    BURNOUT_THRESHOLDS.maxScale,
+    metrics.totalWeeklyHours
+  );
 
   const handleLoadSample = () => {
-    const sampleCodes = ["CPEPE361", "CPE363", "ES085", "CPE463"];
-    const preset: Record<string, number> = {};
-    for (const c of courses) {
-      if (sampleCodes.includes(c.code)) {
-        preset[c.code] = c.units;
-      }
-    }
-    loadPreset(preset);
+    loadPreset(findBalancedSchedule(courses, 12, 15));
   };
 
   return (
@@ -230,7 +228,7 @@ export default function ConflictBurnoutRadar({
           </p>
           <p className="mt-0.5 font-mono text-lg font-bold text-[var(--text-primary)] tabular-nums">
             {metrics.busiestDay
-              ? `${metrics.busiestDay.day} (${metrics.busiestDay.hours}h)`
+              ? `${metrics.busiestDay.days.join("/")} (${metrics.busiestDay.hours}h)`
               : "—"}
           </p>
         </div>
@@ -252,9 +250,9 @@ export default function ConflictBurnoutRadar({
         </div>
         <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
           <span>0h</span>
-          <span>15h Balanced</span>
-          <span>28h Heavy</span>
-          <span>38h+ Risk</span>
+          <span>{BURNOUT_THRESHOLDS.balanced}h Balanced</span>
+          <span>{BURNOUT_THRESHOLDS.heavy}h Heavy</span>
+          <span>{BURNOUT_THRESHOLDS.risk}h+ Risk</span>
         </div>
       </div>
 
